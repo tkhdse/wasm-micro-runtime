@@ -508,6 +508,8 @@ long
 wali_syscall_mmap(wasm_exec_env_t exec_env, long a1, long a2, long a3, long a4,
                   long a5, long a6)
 {
+    printf("Triggered old mmap\n");
+    
     SC(9, mmap);
     VB("mmap args | a1: %ld, a2: 0x%x, a3: %ld, a4: %ld, a5: %ld, a6: %ld | "
        "MMAP_PAGELEN: %d",
