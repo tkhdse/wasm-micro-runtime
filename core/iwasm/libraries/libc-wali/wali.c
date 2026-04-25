@@ -2392,8 +2392,10 @@ static NativeSymbol wali_native_symbols[] = {
     NSYMBOL(SYS_poll, wali_syscall_poll, "(iIi)I"),
     NSYMBOL(SYS_lseek, wali_syscall_lseek, "(iIi)I"),
     NSYMBOL(SYS_mmap, wali_syscall_mmap, "(iiiiiI)I"),
+    NSYMBOL(SYS_mmap_raw, wali_syscall_mmap, "(iiiiiI)I"),  // updated
     NSYMBOL(SYS_mprotect, wali_syscall_mprotect, "(iii)I"),
     NSYMBOL(SYS_munmap, wali_syscall_munmap, "(ii)I"),
+    NSYMBOL(SYS_munmap_raw, wali_syscall_munmap, "(ii)I"),  // updated
     NSYMBOL(SYS_brk, wali_syscall_brk, "(i)I"),
     NSYMBOL(SYS_rt_sigaction, wali_syscall_rt_sigaction, "(iiii)I"),
     NSYMBOL(SYS_rt_sigprocmask, wali_syscall_rt_sigprocmask, "(iiii)I"),
@@ -2408,6 +2410,7 @@ static NativeSymbol wali_native_symbols[] = {
     NSYMBOL(SYS_select, wali_syscall_select, "(iiiii)I"),
     NSYMBOL(SYS_sched_yield, wali_syscall_sched_yield, "()I"),
     NSYMBOL(SYS_mremap, wali_syscall_mremap, "(iiiii)I"),
+    NSYMBOL(SYS_mremap_raw, wali_syscall_mremap, "(iiiii)I"),   // updated
     NSYMBOL(SYS_msync, wali_syscall_msync, "(iii)I"),
     NSYMBOL(SYS_madvise, wali_syscall_madvise, "(iii)I"),
     NSYMBOL(SYS_dup, wali_syscall_dup, "(i)I"),
