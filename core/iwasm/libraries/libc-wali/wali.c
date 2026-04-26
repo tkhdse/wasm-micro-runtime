@@ -570,6 +570,30 @@ mmap_fail:
     RETURN((long)MAP_FAILED, "mmap", 6, a1, a2, a3, a4, a5, a6);
 }
 
+// 9 raw: caller-chosen address, MAP_FIXED, no engine placement tracking
+long
+wali_syscall_mmap_raw(wasm_exec_env_t exec_env, long a1, long a2, long a3,
+                      long a4, long a5, long a6)
+{
+    printf("triggered raw mmap\n");
+    SC(9, mmap_raw);
+    VB("mmap_raw args | a1: 0x%lx, a2: 0x%lx, a3: %ld, a4: %ld, a5: %ld, a6: %ld",
+       a1, a2, a3, a4, a5, a6);
+    if (!a1) {
+        VB("mmap_raw: a1 must be a nonzero Wasm address");
+        errno = EINVAL;
+        RETURN((long)MAP_FAILED, "mmap_raw", 6, a1, a2, a3, a4, a5, a6);
+    }
+    Addr host_addr = MADDR(a1);
+    Addr mem_addr =
+        (Addr)__syscall6(SYS_mmap, host_addr, a2, a3, MAP_FIXED | a4, a5, a6);
+    if ((mem_addr == MAP_FAILED) || (mem_addr == (void *)(-9))) {
+        VB("mmap_raw: host mmap failed");
+        RETURN((long)MAP_FAILED, "mmap_raw", 6, a1, a2, a3, a4, a5, a6);
+    }
+    RETURN(a1, "mmap_raw", 6, a1, a2, a3, a4, a5, a6);
+}
+
 // 10
 long
 wali_syscall_mprotect(wasm_exec_env_t exec_env, long a1, long a2, long a3)
@@ -598,6 +622,15 @@ wali_syscall_munmap(wasm_exec_env_t exec_env, long a1, long a2)
     }
     pthread_mutex_unlock(&mmap_lock);
     RETURN(__syscall2(SYS_munmap, mmap_addr, a2), "munmap", 2, a1, a2);
+}
+
+// 11 raw: translate and unmap only, no MMAP_PAGELEN tracking
+long
+wali_syscall_munmap_raw(wasm_exec_env_t exec_env, long a1, long a2)
+{
+    SC(11, munmap_raw);
+    VB("munmap_raw args | a1: 0x%lx, a2: 0x%lx", a1, a2);
+    RETURN(__syscall2(SYS_munmap, MADDR(a1), a2), "munmap_raw", 2, a1, a2);
 }
 
 // 12
@@ -876,6 +909,28 @@ wali_syscall_mremap(wasm_exec_env_t exec_env, long a1, long a2, long a3,
 mremap_fail:
     pthread_mutex_unlock(&mmap_lock);
     RETURN((long)MAP_FAILED, "mremap", 5, a1, a2, a3, a4, a5);
+}
+
+// 25 raw: caller-chosen new address, MREMAP_FIXED required, no engine tracking
+long
+wali_syscall_mremap_raw(wasm_exec_env_t exec_env, long a1, long a2, long a3,
+                        long a4, long a5)
+{
+    SC(25, mremap_raw);
+    VB("mremap_raw args | a1: 0x%lx, a2: 0x%lx, a3: 0x%lx, a4: %ld, a5: 0x%lx",
+       a1, a2, a3, a4, a5);
+    if (!(a4 & MREMAP_FIXED) || !a5) {
+        VB("mremap_raw: MREMAP_FIXED and explicit new address required");
+        errno = EINVAL;
+        RETURN((long)MAP_FAILED, "mremap_raw", 5, a1, a2, a3, a4, a5);
+    }
+    Addr mem_addr = (Addr)__syscall5(SYS_mremap, MADDR(a1), a2, a3,
+                                     MREMAP_MAYMOVE | MREMAP_FIXED, MADDR(a5));
+    if ((mem_addr == MAP_FAILED) || (mem_addr == (void *)(-9))) {
+        VB("mremap_raw: host mremap failed");
+        RETURN((long)MAP_FAILED, "mremap_raw", 5, a1, a2, a3, a4, a5);
+    }
+    RETURN(a5, "mremap_raw", 5, a1, a2, a3, a4, a5);
 }
 
 // 26
@@ -2394,10 +2449,10 @@ static NativeSymbol wali_native_symbols[] = {
     NSYMBOL(SYS_poll, wali_syscall_poll, "(iIi)I"),
     NSYMBOL(SYS_lseek, wali_syscall_lseek, "(iIi)I"),
     NSYMBOL(SYS_mmap, wali_syscall_mmap, "(iiiiiI)I"),
-    NSYMBOL(SYS_mmap_raw, wali_syscall_mmap, "(iiiiiI)I"),  // updated
+    NSYMBOL(SYS_mmap_raw, wali_syscall_mmap_raw, "(iiiiiI)I"),
     NSYMBOL(SYS_mprotect, wali_syscall_mprotect, "(iii)I"),
     NSYMBOL(SYS_munmap, wali_syscall_munmap, "(ii)I"),
-    NSYMBOL(SYS_munmap_raw, wali_syscall_munmap, "(ii)I"),  // updated
+    NSYMBOL(SYS_munmap_raw, wali_syscall_munmap_raw, "(ii)I"),
     NSYMBOL(SYS_brk, wali_syscall_brk, "(i)I"),
     NSYMBOL(SYS_rt_sigaction, wali_syscall_rt_sigaction, "(iiii)I"),
     NSYMBOL(SYS_rt_sigprocmask, wali_syscall_rt_sigprocmask, "(iiii)I"),
@@ -2412,7 +2467,7 @@ static NativeSymbol wali_native_symbols[] = {
     NSYMBOL(SYS_select, wali_syscall_select, "(iiiii)I"),
     NSYMBOL(SYS_sched_yield, wali_syscall_sched_yield, "()I"),
     NSYMBOL(SYS_mremap, wali_syscall_mremap, "(iiiii)I"),
-    NSYMBOL(SYS_mremap_raw, wali_syscall_mremap, "(iiiii)I"),   // updated
+    NSYMBOL(SYS_mremap_raw, wali_syscall_mremap_raw, "(iiiii)I"),
     NSYMBOL(SYS_msync, wali_syscall_msync, "(iii)I"),
     NSYMBOL(SYS_madvise, wali_syscall_madvise, "(iii)I"),
     NSYMBOL(SYS_dup, wali_syscall_dup, "(i)I"),
