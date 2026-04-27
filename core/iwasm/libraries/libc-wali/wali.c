@@ -508,7 +508,7 @@ long
 wali_syscall_mmap(wasm_exec_env_t exec_env, long a1, long a2, long a3, long a4,
                   long a5, long a6)
 {
-    printf("Triggered old mmap\n");
+    // printf("Triggered old mmap\n");
     
     SC(9, mmap);
     VB("mmap args | a1: %ld, a2: 0x%x, a3: %ld, a4: %ld, a5: %ld, a6: %ld | "
@@ -575,7 +575,7 @@ long
 wali_syscall_mmap_raw(wasm_exec_env_t exec_env, long a1, long a2, long a3,
                       long a4, long a5, long a6)
 {
-    printf("triggered raw mmap\n");
+    // printf("triggered raw mmap\n");
     SC(9, mmap_raw);
     VB("mmap_raw args | a1: 0x%lx, a2: 0x%lx, a3: %ld, a4: %ld, a5: %ld, a6: %ld",
        a1, a2, a3, a4, a5, a6);
